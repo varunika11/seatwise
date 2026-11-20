@@ -43,6 +43,26 @@ def _validate(dist, capacities):
     return dist, caps
 
 
+def _seat_slots(caps, n):
+    """One entry per usable seat: center j repeated min(cap_j, n) times."""
+    return [j for j, cap in enumerate(caps) for _ in range(min(cap, n))]
+
+
+def random_allocate(dist, capacities, seed=0):
+    """Baseline only; ignores distance. Hands out seats in a random order.
+
+    If seats are short, a random set of students is left unassigned
+    (not simply the last rows of the input).
+    """
+    dist, caps = _validate(dist, capacities)
+    n = dist.shape[0]
+    pool = _seat_slots(caps, n)
+    pool += [None] * max(0, n - len(pool))  # empty "seats" for students who miss out
+    rng = np.random.default_rng(seed)
+    order = rng.permutation(len(pool))
+    return [None if pool[k] is None else int(pool[k]) for k in order[:n]]
+
+
 def greedy_allocate(dist, capacities):
     """Students in order each take their nearest center that still has a free seat.
 
@@ -78,7 +98,7 @@ def min_total_allocate(dist, capacities, max_cells=MAX_MATRIX_CELLS):
         return []
 
     # A center never needs more slots than there are students.
-    slots = [j for j, cap in enumerate(caps) for _ in range(min(cap, n))]
+    slots = _seat_slots(caps, n)
     if not slots:
         return [None] * n
 
@@ -98,6 +118,7 @@ def min_total_allocate(dist, capacities, max_cells=MAX_MATRIX_CELLS):
 
 
 STRATEGIES = {
+    "random": random_allocate,
     "greedy": greedy_allocate,
     "min_total": min_total_allocate,
 }
@@ -110,14 +131,20 @@ class AllocationResult:
     runtime_ms: float
 
 
-def allocate(strategy, student_coords, center_coords, capacities):
-    """Build the distance matrix, run one strategy and collect per-student distances."""
+def allocate(strategy, student_coords, center_coords, capacities, seed=None):
+    """Build the distance matrix, run one strategy and collect per-student distances.
+
+    `seed` is only used by the random strategy.
+    """
     if strategy not in STRATEGIES:
         raise ValueError(f"unknown strategy {strategy!r}; choose from {sorted(STRATEGIES)}")
     dist = distance_matrix_km(student_coords, center_coords)
 
     start = time.perf_counter()
-    assignment = STRATEGIES[strategy](dist, capacities)
+    if strategy == "random":
+        assignment = random_allocate(dist, capacities, seed=0 if seed is None else seed)
+    else:
+        assignment = STRATEGIES[strategy](dist, capacities)
     runtime_ms = (time.perf_counter() - start) * 1000
 
     distances = [None if j is None else float(dist[i, j]) for i, j in enumerate(assignment)]

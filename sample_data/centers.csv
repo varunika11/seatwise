@@ -1,0 +1,25 @@
+center_code,name,city,address,capacity,lat,lng
+DEL-C01,Delhi Exam Center 1,Delhi,"Synthetic address 1, Delhi",5,28.660475,77.105536
+DEL-C02,Delhi Exam Center 2,Delhi,"Synthetic address 2, Delhi",36,28.845429,77.107466
+DEL-C03,Delhi Exam Center 3,Delhi,"Synthetic address 3, Delhi",47,28.569963,77.28912
+DEL-C04,Delhi Exam Center 4,Delhi,"Synthetic address 4, Delhi",12,28.558522,77.300531
+DEL-C05,Delhi Exam Center 5,Delhi,"Synthetic address 5, Delhi",49,28.525925,77.275889
+DEL-C06,Delhi Exam Center 6,Delhi,"Synthetic address 6, Delhi",3,28.680492,77.127043
+DEL-C07,Delhi Exam Center 7,Delhi,"Synthetic address 7, Delhi",3,28.735951,77.23759
+DEL-C08,Delhi Exam Center 8,Delhi,"Synthetic address 8, Delhi",18,28.601581,77.22337
+MUM-C01,Mumbai Exam Center 1,Mumbai,"Synthetic address 1, Mumbai",48,18.995612,72.941085
+MUM-C02,Mumbai Exam Center 2,Mumbai,"Synthetic address 2, Mumbai",18,18.987108,73.14396
+MUM-C03,Mumbai Exam Center 3,Mumbai,"Synthetic address 3, Mumbai",2,19.097871,72.854232
+MUM-C04,Mumbai Exam Center 4,Mumbai,"Synthetic address 4, Mumbai",13,19.167285,72.648518
+MUM-C05,Mumbai Exam Center 5,Mumbai,"Synthetic address 5, Mumbai",14,19.077235,73.06121
+MUM-C06,Mumbai Exam Center 6,Mumbai,"Synthetic address 6, Mumbai",65,19.219671,72.825344
+MUM-C07,Mumbai Exam Center 7,Mumbai,"Synthetic address 7, Mumbai",7,19.168626,72.89004
+MUM-C08,Mumbai Exam Center 8,Mumbai,"Synthetic address 8, Mumbai",29,19.167008,73.027499
+BEN-C01,Bengaluru Exam Center 1,Bengaluru,"Synthetic address 1, Bengaluru",16,12.728652,77.651878
+BEN-C02,Bengaluru Exam Center 2,Bengaluru,"Synthetic address 2, Bengaluru",51,13.079897,77.553362
+BEN-C03,Bengaluru Exam Center 3,Bengaluru,"Synthetic address 3, Bengaluru",9,13.100003,77.495517
+BEN-C04,Bengaluru Exam Center 4,Bengaluru,"Synthetic address 4, Bengaluru",21,12.861262,77.59587
+BEN-C05,Bengaluru Exam Center 5,Bengaluru,"Synthetic address 5, Bengaluru",58,12.770537,77.5614
+BEN-C06,Bengaluru Exam Center 6,Bengaluru,"Synthetic address 6, Bengaluru",4,12.982306,77.481989
+BEN-C07,Bengaluru Exam Center 7,Bengaluru,"Synthetic address 7, Bengaluru",1,13.072231,77.821887
+BEN-C08,Bengaluru Exam Center 8,Bengaluru,"Synthetic address 8, Bengaluru",47,13.165935,77.792645

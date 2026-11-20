@@ -11,9 +11,10 @@ from app.allocation.strategies import (
     allocate,
     greedy_allocate,
     min_total_allocate,
+    random_allocate,
 )
 
-BOTH = pytest.mark.parametrize("strategy", list(STRATEGIES.values()), ids=list(STRATEGIES))
+ALL_STRATEGIES = pytest.mark.parametrize("strategy", list(STRATEGIES.values()), ids=list(STRATEGIES))
 
 
 def random_city(seed, n_students, n_centers, cap_range=(5, 40)):
@@ -31,7 +32,7 @@ def total(dist, assignment):
 
 # --- capacity and coverage ---------------------------------------------------
 
-@BOTH
+@ALL_STRATEGIES
 def test_capacity_never_exceeded(strategy):
     students, centers, caps = random_city(0, 200, 10)
     assignment = strategy(distance_matrix_km(students, centers), caps)
@@ -40,7 +41,7 @@ def test_capacity_never_exceeded(strategy):
         assert counts[j] <= cap
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_everyone_assigned_when_enough_seats(strategy):
     students, centers, _ = random_city(1, 100, 5)
     caps = [30] * 5  # 150 seats for 100 students
@@ -110,7 +111,7 @@ def test_min_total_matches_brute_force(seed, caps):
 
 # --- infeasible and edge cases -----------------------------------------------
 
-@BOTH
+@ALL_STRATEGIES
 def test_city_over_capacity(strategy):
     students, centers, _ = random_city(2, 5, 2)
     caps = [1, 2]
@@ -120,24 +121,24 @@ def test_city_over_capacity(strategy):
     assert Counter(assignment) == Counter({0: 1, 1: 2, None: 2})
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_zero_capacity_center_unused(strategy):
     students, centers, _ = random_city(3, 20, 3)
     assignment = strategy(distance_matrix_km(students, centers), [0, 15, 15])
     assert 0 not in assignment
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_no_students(strategy):
     assert strategy(np.zeros((0, 3)), [1, 2, 3]) == []
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_no_centers(strategy):
     assert strategy(np.zeros((4, 0)), []) == [None] * 4
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_all_capacities_zero(strategy):
     assert strategy(np.ones((3, 2)), [0, 0]) == [None] * 3
 
@@ -153,19 +154,19 @@ def test_size_guard():
         min_total_allocate(np.ones((20, 10)), [5] * 10, max_cells=100)
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_shape_mismatch_rejected(strategy):
     with pytest.raises(ValueError):
         strategy(np.ones((3, 2)), [1, 1, 1])
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_negative_capacity_rejected(strategy):
     with pytest.raises(ValueError):
         strategy(np.ones((3, 2)), [1, -1])
 
 
-@BOTH
+@ALL_STRATEGIES
 @pytest.mark.parametrize("bad", [np.nan, np.inf])
 def test_non_finite_distance_rejected(strategy, bad):
     dist = np.ones((3, 2))
@@ -184,8 +185,47 @@ def test_allocate_rejects_unknown_strategy():
         allocate("fastest", [(28.6, 77.2)], [(28.5, 77.1)], [1])
 
 
-@BOTH
+@ALL_STRATEGIES
 def test_returns_plain_python_ints(strategy):
     students, centers, caps = random_city(4, 30, 4)
     for j in strategy(distance_matrix_km(students, centers), caps):
         assert j is None or type(j) is int
+
+
+# --- random baseline ---------------------------------------------------------
+
+def test_random_same_seed_same_result():
+    students, centers, caps = random_city(5, 100, 5)
+    dist = distance_matrix_km(students, centers)
+    assert random_allocate(dist, caps, seed=7) == random_allocate(dist, caps, seed=7)
+
+
+def test_random_different_seeds_differ():
+    students, centers, caps = random_city(5, 100, 5)
+    dist = distance_matrix_km(students, centers)
+    results = {tuple(random_allocate(dist, caps, seed=s)) for s in range(5)}
+    assert len(results) > 1
+
+
+def test_random_unassigned_set_is_random_when_short():
+    n, caps = 20, [3, 4]  # 7 seats for 20 students
+    dist = np.ones((n, 2))
+    last_rows = set(range(7, n))
+    unassigned_sets = []
+    for seed in range(5):
+        assignment = random_allocate(dist, caps, seed=seed)
+        unassigned = {i for i, j in enumerate(assignment) if j is None}
+        assert len(unassigned) == n - sum(caps)
+        unassigned_sets.append(unassigned)
+    assert any(s != last_rows for s in unassigned_sets)
+
+
+def test_greedy_beats_random_on_seeded_cities():
+    # An expectation for clustered data, not a theorem: random ignores distance.
+    greedy_sum = random_sum = 0.0
+    for seed in range(5):
+        students, centers, caps = random_city(seed, 150, 8)
+        dist = distance_matrix_km(students, centers)
+        greedy_sum += total(dist, greedy_allocate(dist, caps))
+        random_sum += total(dist, random_allocate(dist, caps, seed=seed))
+    assert greedy_sum <= random_sum
