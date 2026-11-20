@@ -1,0 +1,33 @@
+# Local planning docs (kept out of the repo on purpose)
+PLAN.md
+PROJECT_BRIEF.md
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+
+# Local databases
+*.db
+*.sqlite3
+
+# Node / frontend
+node_modules/
+frontend/dist/
+npm-debug.log*
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
