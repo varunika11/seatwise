@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { api } from "../api.js";
 import { clearToken, getToken } from "../auth.js";
+import AllocationMap from "../components/AllocationMap.jsx";
 import CityTable from "../components/CityTable.jsx";
 import Comparison, { latestRuns } from "../components/Comparison.jsx";
 import ErrorNotice from "../components/ErrorNotice.jsx";
@@ -99,6 +100,13 @@ export default function DashboardPage() {
         <section className="section" aria-labelledby="detail-heading">
           <div className="section-head"><h2 id="detail-heading">Run details</h2></div>
           <RunDetail runId={selectedId} onPublished={() => refresh()} />
+        </section>
+      )}
+
+      {selectedId && (
+        <section className="section" aria-labelledby="map-heading">
+          <div className="section-head"><h2 id="map-heading">Map</h2></div>
+          <AllocationMap runId={selectedId} />
         </section>
       )}
 

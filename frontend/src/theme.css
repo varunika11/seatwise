@@ -162,6 +162,13 @@ tfoot td { font-weight: 500; border-bottom: none; }
 .ticket-perf { border-top: 1px dashed var(--field-border); margin: 0 16px; }
 .ticket-foot { display: flex; justify-content: space-between; padding: 10px 16px 14px; font-size: 14px; }
 .map-box { height: 240px; border-top: 0.5px solid var(--line); }
+.map-box-lg { height: 460px; border: 0.5px solid var(--line); border-radius: var(--radius); }
+.map-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.inline-label { display: inline; margin: 0; }
+.checkbox { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 14px; color: var(--ink); }
+.checkbox input { accent-color: var(--accent); width: 16px; height: 16px; }
+.checkbox:has(input:disabled) { color: var(--muted); }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 8px; }
 .leaflet-container { font-family: var(--font-ui); background: var(--bg); }
 :root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
 

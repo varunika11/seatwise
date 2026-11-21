@@ -87,6 +87,9 @@ export const api = {
   runs: () => request("/runs", { auth: true }),
   createRuns: () => request("/runs", { method: "POST", body: {}, auth: true }),
   run: (id) => request(`/runs/${id}`, { auth: true }),
+  allocations: (id) => request(`/runs/${id}/allocations`, { auth: true }),
+  centers: () => request("/centers", { auth: true }),
+  students: () => request("/students", { auth: true }),
   publish: (id) => request(`/runs/${id}/publish`, { method: "POST", auth: true }),
   lookup: (studentId, name) => request("/lookup", { method: "POST", body: { student_id: studentId, name } }),
 
