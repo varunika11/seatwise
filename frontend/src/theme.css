@@ -1,0 +1,176 @@
+/* SeatWise "civic ledger" theme, palette 5 (slate and teal).
+   Every text/background and graphic/background pair below is checked against
+   WCAG AA by src/test/contrast.test.js. Change a colour, and that test tells you
+   whether it is still readable. */
+
+:root[data-theme="light"] {
+  --bg: #F2F4F3;
+  --surface: #FCFDFD;
+  --ink: #22303C;
+  --muted: #5E6B72;
+  --accent: #0F7A6C;
+  --accent-text: #0B5E53;
+  --on-accent: #FFFFFF;
+  --accent-tint: #E3F1EE;
+  --bar-random: #728590;
+  --bar-greedy: #4F6878;
+  --bar-best: #22303C;
+  --field-border: #728590;
+  --line: #D3DAD8;
+  --danger: #A3322A;
+  --danger-bg: #FBEAE8;
+  --warning: #8A5300;
+  --warning-bg: #FBF1E1;
+  --success: #0B5E53;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #141C23;
+  --surface: #1C2731;
+  --ink: #E8EEEC;
+  --muted: #9AAAB2;
+  --accent: #2FB3A0;
+  --accent-text: #5BD0BD;
+  --on-accent: #0B1F1C;
+  --accent-tint: #17332F;
+  --bar-random: #6F818C;
+  --bar-greedy: #9DB2BE;
+  --bar-best: #E8EEEC;
+  --field-border: #6F818C;
+  --line: #2C3A46;
+  --danger: #F2958B;
+  --danger-bg: #3A2024;
+  --warning: #E8B860;
+  --warning-bg: #3A2F1A;
+  --success: #5BD0BD;
+  color-scheme: dark;
+}
+
+:root {
+  --font-head: "Fraunces", Georgia, serif;
+  --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --radius: 3px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+}
+h1, h2, h3 { font-family: var(--font-head); font-weight: 500; margin: 0; line-height: 1.2; }
+h1 { font-size: 26px; }
+h2 { font-size: 20px; }
+h3 { font-size: 16px; }
+p { margin: 0 0 0.75rem; }
+a { color: var(--accent-text); }
+.mono { font-family: var(--font-mono); }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* --- layout ------------------------------------------------------------- */
+.page { max-width: 1080px; margin: 0 auto; padding: 24px 20px 48px; }
+.page-narrow { max-width: 560px; }
+.header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; margin-bottom: 24px; }
+.wordmark { font-family: var(--font-head); font-size: 28px; font-weight: 500; color: var(--ink); text-decoration: none; }
+.wordmark-dot { color: var(--accent); }
+.header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.section { margin-top: 36px; }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  border-bottom: 0.5px solid var(--line); padding-bottom: 6px; margin-bottom: 14px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.card { background: var(--surface); border: 0.5px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.footer { margin-top: 48px; border-top: 0.5px solid var(--line); padding-top: 12px; font-size: 13px; color: var(--muted); }
+
+/* --- controls ------------------------------------------------------------- */
+label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+input[type="text"], input[type="password"], select {
+  width: 100%; font: inherit; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--field-border); border-radius: var(--radius); padding: 8px 10px; }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: var(--accent); }
+input[type="file"] { font: inherit; font-size: 14px; color: var(--muted); max-width: 100%; }
+/* The browser's own "Choose file" button, styled like .btn (keeps native keyboard/screen-reader behaviour). */
+input[type="file"]::file-selector-button {
+  font: inherit; font-size: 14px; font-weight: 500; color: var(--ink); background: transparent;
+  border: 1px solid var(--field-border); border-radius: var(--radius); padding: 7px 14px; margin-right: 12px; cursor: pointer; }
+input[type="file"]::file-selector-button:hover { background: var(--accent-tint); }
+input[type="file"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.field { margin-bottom: 14px; }
+.field-error { color: var(--danger); font-size: 13px; margin-top: 4px; }
+.btn { font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; border-radius: var(--radius); padding: 8px 16px;
+  border: 1px solid var(--field-border); background: transparent; color: var(--ink); }
+.btn:hover { background: var(--accent-tint); }
+.btn:disabled { cursor: progress; opacity: 0.75; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { background: var(--accent); filter: brightness(1.08); }
+.btn-link { border: none; background: none; padding: 0; color: var(--accent-text); text-decoration: underline; cursor: pointer; font: inherit; }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.segmented { display: inline-flex; border: 1px solid var(--field-border); border-radius: var(--radius); overflow: hidden; }
+.segmented button { font: inherit; font-size: 13px; padding: 5px 12px; border: none; background: transparent; color: var(--ink); cursor: pointer; }
+.segmented button[aria-pressed="true"] { background: var(--accent-tint); color: var(--accent-text); font-weight: 500; }
+
+/* --- notices, badges --------------------------------------------------------- */
+.notice { border-radius: var(--radius); padding: 10px 12px; font-size: 14px; margin: 12px 0; display: flex; gap: 8px; align-items: flex-start; }
+.notice-danger { background: var(--danger-bg); color: var(--danger); }
+.notice-warning { background: var(--warning-bg); color: var(--warning); }
+.notice-success { background: var(--accent-tint); color: var(--success); }
+.notice-info { background: var(--accent-tint); color: var(--ink); }
+.notice-icon { font-weight: 500; }
+.badge { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 2px; white-space: nowrap; }
+.badge-ok { color: var(--accent-text); }
+.badge-warning { background: var(--warning-bg); color: var(--warning); }
+.badge-danger { background: var(--danger-bg); color: var(--danger); }
+.stamp { display: inline-block; font-size: 12px; padding: 2px 8px; border: 1px solid var(--accent); color: var(--accent-text);
+  background: var(--accent-tint); border-radius: 2px; }
+
+/* --- tables --------------------------------------------------------------- */
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 13px; border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; }
+td { border-bottom: 0.5px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); }
+tr.selected td { background: var(--accent-tint); }
+tfoot td { font-weight: 500; border-bottom: none; }
+.table-wrap { overflow-x: auto; }
+
+/* --- ledger bars -------------------------------------------------------------- */
+.bars { margin: 8px 0 4px; }
+.bar-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 110px; align-items: center; gap: 12px; margin: 8px 0; }
+.bar-label { font-size: 14px; }
+.bar-track { height: 12px; }
+.bar { height: 12px; border-radius: 2px; min-width: 2px; }
+.bar-value { font-family: var(--font-mono); font-size: 13px; text-align: right; }
+.bar-value.best { color: var(--accent-text); font-weight: 500; }
+.load-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 96px; align-items: center; gap: 10px; margin: 6px 0; font-size: 13px; }
+.load-track { height: 10px; border: 1px solid var(--field-border); border-radius: 2px; }
+.load-fill { height: 100%; background: var(--bar-greedy); }
+.load-fill.full { background: var(--bar-best); }
+
+/* --- exam center card ------------------------------------------------------------ */
+.ticket { background: var(--surface); border: 0.5px solid var(--line); border-radius: var(--radius); margin-top: 20px; }
+.ticket-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 12px 16px 0; }
+.ticket-body { padding: 8px 16px 14px; }
+.ticket-center { font-family: var(--font-head); font-size: 22px; font-weight: 500; margin: 4px 0 2px; }
+.ticket-perf { border-top: 1px dashed var(--field-border); margin: 0 16px; }
+.ticket-foot { display: flex; justify-content: space-between; padding: 10px 16px 14px; font-size: 14px; }
+.map-box { height: 240px; border-top: 0.5px solid var(--line); }
+.leaflet-container { font-family: var(--font-ui); background: var(--bg); }
+:root[data-theme="dark"] .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9); }
+
+dialog { background: var(--surface); color: var(--ink); border: 1px solid var(--field-border); border-radius: var(--radius); max-width: 460px; padding: 20px; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+
+@media (max-width: 640px) {
+  .page { padding: 16px 16px 40px; }
+  .bar-row { grid-template-columns: 96px minmax(0, 1fr) 84px; }
+  .load-row { grid-template-columns: 84px minmax(0, 1fr) 80px; }
+  h1 { font-size: 22px; }
+}
