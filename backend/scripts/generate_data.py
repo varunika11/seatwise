@@ -14,13 +14,14 @@ from pathlib import Path
 
 import numpy as np
 
-# Real city-center coordinates (inputs, not results).
+# Real city-center coordinates (inputs, not results). Only inland cities: points are
+# scattered around each center, and around a coastal city some would land in the sea.
 CITIES = [
     ("Delhi", 28.6139, 77.2090),
-    ("Mumbai", 19.0760, 72.8777),
+    ("Bhopal", 23.2599, 77.4126),
     ("Bengaluru", 12.9716, 77.5946),
-    ("Chennai", 13.0827, 80.2707),
-    ("Kolkata", 22.5726, 88.3639),
+    ("Indore", 22.7196, 75.8577),
+    ("Nagpur", 21.1458, 79.0882),
     ("Hyderabad", 17.3850, 78.4867),
     ("Pune", 18.5204, 73.8567),
     ("Jaipur", 26.9124, 75.7873),
