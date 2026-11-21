@@ -1,6 +1,7 @@
 # Local planning docs (kept out of the repo on purpose)
 PLAN.md
 PROJECT_BRIEF.md
+DECISIONS.md
 
 # Secrets
 .env
