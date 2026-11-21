@@ -2,10 +2,12 @@ import csv
 import io
 from pathlib import Path
 
+import httpx
 import pytest
 from sqlalchemy import func, select
 
-from app.models import NAME_MAX, Allocation, AllocationRun, Center, Student
+from app.db import make_session_factory
+from app.models import NAME_MAX, Allocation, AllocationRun, Center, GeocodeCache, Student
 from app.services import csv_import
 from app.services.csv_import import (
     CENTER_COLUMNS,
@@ -15,6 +17,7 @@ from app.services.csv_import import (
     validate_centers_csv,
     validate_students_csv,
 )
+from app.services.geocoding import Geocoder
 from scripts import generate_data
 
 SAMPLE = Path(__file__).resolve().parents[2] / "sample_data"
@@ -266,3 +269,91 @@ def test_failure_during_insert_rolls_back(session, monkeypatch):
     with pytest.raises(RuntimeError):
         import_centers(session, centers_csv(center_row(code="NEW-1")))
     assert codes(session) == ["OLD-1"]
+
+
+# --- geocoding rows without coordinates (mocked HTTP, no network) ---------------
+
+def mock_geocoder(engine, handler, max_lookups=20):
+    calls = []
+
+    def transport(request):
+        calls.append(request.url.params["q"])
+        return handler(request)
+
+    geo = Geocoder(make_session_factory(engine), client=httpx.Client(transport=httpx.MockTransport(transport)),
+                   user_agent="seatwise-test/1", max_lookups=max_lookups, sleep=lambda s: None)
+    return geo, calls
+
+
+def found_unless_unknown(request):
+    if "Unknown" in request.url.params["q"]:
+        return httpx.Response(200, json=[])
+    return httpx.Response(200, json=[{"lat": "28.63", "lon": "77.22", "addresstype": "road"}])
+
+
+def no_coords(sid, address):
+    return student_row(sid=sid, address=address, lat="", lng="")
+
+
+def cache_rows(engine):
+    with make_session_factory(engine)() as s:
+        return s.scalar(select(func.count()).select_from(GeocodeCache))
+
+
+def test_rows_without_coordinates_are_geocoded(session, engine):
+    geo, calls = mock_geocoder(engine, found_unless_unknown)
+    report = import_students(session, students_csv(no_coords("S1", "1 Janpath"), student_row(sid="S2")), geo)
+    assert report.ok and report.imported == 2 and report.geocoded == 1
+    s1 = session.scalar(select(Student).where(Student.external_id == "S1"))
+    assert s1.lat == pytest.approx(28.63) and s1.lng == pytest.approx(77.22)
+    assert len(calls) == 1  # the row with coordinates needed no lookup
+
+
+def test_unlocatable_address_rejects_file_but_keeps_found_ones_cached(session, engine):
+    data = students_csv(no_coords("S1", "1 Janpath"), no_coords("S2", "Unknown Lane"))
+    geo, _ = mock_geocoder(engine, found_unless_unknown)
+    report = import_students(session, data, geo)
+    assert not report.ok and report.imported == 0
+    assert [(e.row, e.column) for e in report.errors] == [(3, "address")]
+    assert "could not be located" in report.errors[0].message
+    assert count(session, Student) == 0
+
+    fixed = students_csv(no_coords("S1", "1 Janpath"), student_row(sid="S2"))
+    geo2, calls2 = mock_geocoder(engine, found_unless_unknown)
+    report2 = import_students(session, fixed, geo2)
+    assert report2.ok and calls2 == [] and report2.cache_hits == 1
+
+
+def test_network_error_row_message_and_not_cached(session, engine):
+    def down(request):
+        raise httpx.ConnectError("down", request=request)
+
+    geo, _ = mock_geocoder(engine, down)
+    report = import_students(session, students_csv(no_coords("S1", "1 Janpath")), geo)
+    assert not report.ok and "try again later" in report.errors[0].message
+    assert cache_rows(engine) == 0
+
+
+def test_cap_message_on_rows_over_the_limit(session, engine):
+    geo, calls = mock_geocoder(engine, found_unless_unknown, max_lookups=2)
+    data = students_csv(*[no_coords(f"S{i}", f"{i} Janpath") for i in range(4)])
+    report = import_students(session, data, geo)
+    assert len(calls) == 2
+    assert [e.row for e in report.errors] == [4, 5]
+    assert all("(limit 2)" in e.message and "upload again to continue" in e.message for e in report.errors)
+    assert cache_rows(engine) == 2  # a re-upload continues from here
+
+
+def test_invalid_row_skips_lookup(session, engine):
+    geo, calls = mock_geocoder(engine, found_unless_unknown)
+    report = import_students(session, students_csv(student_row(sid="S1", name="", lat="", lng="")), geo)
+    assert not report.ok and calls == []
+    assert [e.column for e in report.errors] == ["name"]
+
+
+def test_duplicate_id_skips_lookup(session, engine):
+    geo, calls = mock_geocoder(engine, found_unless_unknown)
+    data = students_csv(no_coords("S1", "1 Janpath"), no_coords("s1", "2 Janpath"))
+    report = import_students(session, data, geo)
+    assert calls == ["1 Janpath, Delhi, India"]  # only the first row was looked up
+    assert [(e.row, e.column, e.message) for e in report.errors] == [(3, "student_id", "duplicate of row 2")]

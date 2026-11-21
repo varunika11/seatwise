@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import delete, insert
 
 from app.allocation.citywise import city_key
+from app.geo import LAT_RANGE, LNG_RANGE
 from app.models import (
     ADDRESS_MAX,
     CITY_MAX,
@@ -22,13 +23,24 @@ from app.models import (
     Center,
     Student,
 )
+from app.services import geocoding
 
 CENTER_COLUMNS = ["center_code", "name", "city", "address", "capacity", "lat", "lng"]
 STUDENT_COLUMNS = ["student_id", "name", "city", "address", "lat", "lng"]
 
-# India bounding box: catches swapped lat/lng and wildly wrong coordinates.
-LAT_RANGE = (6.0, 37.0)
-LNG_RANGE = (68.0, 98.0)
+def _lookup_message(status, geocoder):
+    """Row error text for a geocoding result that didn't give usable coordinates."""
+    if status == geocoding.CAP_REACHED:
+        limit = getattr(geocoder, "max_lookups", None)
+        limit_text = f" (limit {limit})" if limit is not None else ""
+        return (f"too many addresses to geocode in one upload{limit_text}; "
+                "upload again to continue, or supply lat/lng")
+    return {
+        geocoding.NOT_FOUND: "address could not be located; supply lat/lng",
+        geocoding.APPROXIMATE: "address only matched a city or area, not a precise location; supply lat/lng",
+        geocoding.ERROR: "address lookup failed (network or service error); try again later or supply lat/lng",
+        geocoding.TIME_LIMIT: "address lookup time limit reached; supply lat/lng",
+    }.get(status, "address could not be located; supply lat/lng")
 
 
 @dataclass
@@ -44,6 +56,8 @@ class ImportReport:
     total_rows: int
     imported: int
     errors: list = field(default_factory=list)
+    geocoded: int = 0  # addresses resolved over the network in this upload
+    cache_hits: int = 0  # addresses answered from the geocode cache
 
 
 # --- reading -----------------------------------------------------------------
@@ -120,8 +134,12 @@ def _coordinate(value, column, valid_range, row, errors):
     return number
 
 
-def _coordinates(rec, address, city, row, errors, geocoder):
-    """Return (lat, lng) from the CSV, or from the geocoder when both are blank."""
+def _coordinates(rec, address, city, row, errors, geocoder, can_lookup=True):
+    """Return (lat, lng) from the CSV, or from the geocoder when both are blank.
+
+    can_lookup=False (the row already has an error) skips the geocoder, so a row
+    that will be rejected anyway doesn't spend one of the upload's lookups.
+    """
     lat_text, lng_text = rec["lat"], rec["lng"]
     if lat_text and lng_text:
         lat = _coordinate(lat_text, "lat", LAT_RANGE, row, errors)
@@ -134,12 +152,13 @@ def _coordinates(rec, address, city, row, errors, geocoder):
     if geocoder is None:
         errors.append(RowError(row, "lat", "lat and lng are required (address lookup not enabled)"))
         return None
-    if address is None:
-        return None  # already reported as a missing address
-    found = geocoder(address, city)
-    if found is None:
-        errors.append(RowError(row, "address", "address could not be located; supply lat/lng"))
-    return found
+    if not can_lookup or address is None or city is None:
+        return None  # the row is already rejected for another reason
+    result = geocoder(address, city)
+    if result.status != geocoding.OK:
+        errors.append(RowError(row, "address", _lookup_message(result.status, geocoder)))
+        return None
+    return result.lat, result.lng
 
 
 def _check_duplicate(value, column, row, seen, errors):
@@ -178,7 +197,7 @@ def validate_centers_csv(data, geocoder=None):
         else:
             capacity = int(cap_text)
 
-        coords = _coordinates(rec, address, city, row, errors, geocoder)
+        coords = _coordinates(rec, address, city, row, errors, geocoder, can_lookup=len(errors) == before)
         if len(errors) == before:
             rows.append({"center_code": code, "name": name, "city": city, "city_key": city_key(city),
                          "address": address, "capacity": capacity, "lat": coords[0], "lng": coords[1]})
@@ -197,7 +216,7 @@ def validate_students_csv(data, geocoder=None):
         name = _text(rec, "name", NAME_MAX, row, errors)
         city = _text(rec, "city", CITY_MAX, row, errors)
         address = _text(rec, "address", ADDRESS_MAX, row, errors)
-        coords = _coordinates(rec, address, city, row, errors, geocoder)
+        coords = _coordinates(rec, address, city, row, errors, geocoder, can_lookup=len(errors) == before)
         if len(errors) == before:
             rows.append({"external_id": sid, "name": name, "city": city, "city_key": city_key(city),
                          "address": address, "lat": coords[0], "lng": coords[1]})
@@ -225,10 +244,13 @@ def _replace_table(session, model, rows):
 
 def _import(session, data, validate, model, geocoder):
     rows, errors, total = validate(data, geocoder)
+    stats = getattr(geocoder, "stats", {})
+    counts = {"geocoded": stats.get("geocoded", 0), "cache_hits": stats.get("cache_hits", 0)}
     if errors:
-        return ImportReport(ok=False, total_rows=total, imported=0, errors=errors)
+        # Nothing imported. (Successful lookups are already cached by the geocoder's own sessions.)
+        return ImportReport(ok=False, total_rows=total, imported=0, errors=errors, **counts)
     _replace_table(session, model, rows)
-    return ImportReport(ok=True, total_rows=total, imported=len(rows), errors=[])
+    return ImportReport(ok=True, total_rows=total, imported=len(rows), errors=[], **counts)
 
 
 def import_centers(session, data, geocoder=None):
