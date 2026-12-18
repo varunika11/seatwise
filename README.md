@@ -4,6 +4,8 @@ SeatWise assigns exam students to centers in their own city, keeping travel shor
 
 Sending everyone to their nearest center doesn't work, because popular centers run out of seats. SeatWise treats this as an optimization problem and compares three ways of solving it.
 
+**Live demo:** <https://seatwise-8q1o.onrender.com>. Look up ID `S00001`, name `Student 00001`. It runs on free hosting that sleeps when idle, so the first visit after a quiet spell can take a while to load.
+
 ![Admin dashboard comparing the three strategies](docs/dashboard.png)
 
 ## Features
@@ -120,6 +122,12 @@ uvicorn app.main:create_app --factory
 
 Interactive API docs are at <http://127.0.0.1:8000/docs>. For frontend development, run `npm run dev` in `frontend/` while the app is running.
 
+**Or run everything in Docker.** After step 3, this builds the app image and starts it together with the database, at the same address:
+
+```
+docker compose up -d --wait
+```
+
 ## Tests
 
 From the repository root:
@@ -142,6 +150,23 @@ Backend tests use in-memory SQLite, so they don't need Docker.
 
 All columns must be in the header, and coordinates must be inside India. If a row's `lat` and `lng` are both blank, its address is looked up, with at most 20 new lookups per upload.
 
+## Deploy
+
+The live demo runs as one Docker web service on [Render](https://render.com) with a [Neon](https://neon.tech) PostgreSQL database, both on free plans. The service is described in [`render.yaml`](render.yaml).
+
+1. **Database:** create a Neon project and copy its **direct** connection string (not the pooled one). It can be used as given; the app creates its tables on first start.
+2. **Web service:** in Render, choose **New → Blueprint** and pick this repository.
+3. **Secrets:** Render asks for four values, which are kept in Render and never in the repository:
+   - `DATABASE_URL`: the Neon connection string
+   - `ADMIN_USERNAME`: the admin login name
+   - `ADMIN_PASSWORD` and `JWT_SECRET`: generate them with
+     `python -c "import secrets; print(secrets.token_urlsafe(18)); print(secrets.token_urlsafe(48))"`
+4. **Deploy.** Render checks `/api/health`, which doesn't touch the database, so the database can sleep when idle.
+
+`TRUSTED_PROXY_HOPS` tells the app how many proxies in front of it add to the `X-Forwarded-For` header, which it uses to find the client IP for rate limits. It's `0` locally and set in `render.yaml` for Render.
+
+The lookup page shows a hint with a demo student. For real student data, set `DEMO_HINT` to `null` in [`frontend/src/demo.js`](frontend/src/demo.js).
+
 ## Limitations
 
 - **Distances are straight lines,** not road distances.
@@ -150,6 +175,8 @@ All columns must be in the header, and coordinates must be inside India. If a ro
 - **Address lookup can be imprecise** and sends addresses to OpenStreetMap's public Nominatim service. For real student data, supply coordinates.
 - **Security is basic.** There is one admin account, the login token is kept in browser `localStorage`, and rate limits reset when the app restarts.
 - **Replacing data clears results.** Each upload replaces that table and deletes earlier runs.
+- **The live demo sleeps when idle.** Render's free plan stops the service after a period without visits, so the next visit waits while it starts again.
+- **Rate limits on Render are best-effort.** The app finds each client's IP from the `X-Forwarded-For` header, and how Render's proxies fill that header isn't confirmed yet. Until it is, the login and lookup limits there can be worked around.
 
 All names and addresses in `sample_data` are synthetic.
 
