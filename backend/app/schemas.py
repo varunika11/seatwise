@@ -7,7 +7,9 @@ from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.allocation.strategies import STRATEGIES
 
-NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
+# No null character: Postgres rejects it in a query, which would be a 500.
+NonEmpty = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200,
+                                            pattern=r"^[^\x00]*$")]
 
 
 # --- requests ------------------------------------------------------------------

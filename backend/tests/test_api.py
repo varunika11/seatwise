@@ -412,3 +412,56 @@ def test_rate_limiter_prunes_old_entries():
     for _ in range(RateLimiter.SWEEP_EVERY):
         limiter.is_limited("probe")
     assert len(limiter) == 0  # the periodic sweep dropped every idle key
+
+
+# --- client IP behind proxies, and inputs Postgres can't handle -----------------------
+
+def _fail_login(client, headers=None):
+    return client.post("/api/auth/login", json={"username": "admin", "password": "x"}, headers=headers or {})
+
+
+def test_forwarded_for_ignored_without_trusted_proxy(client):
+    # Changing X-Forwarded-For on each try must not reset the failed-login count.
+    for i in range(5):
+        assert _fail_login(client, {"X-Forwarded-For": f"10.0.0.{i}"}).status_code == 401
+    assert _fail_login(client, {"X-Forwarded-For": "10.0.0.99"}).status_code == 429
+
+
+def test_trusted_proxy_uses_rightmost_entry(client):
+    client.app.state.settings = replace(client.app.state.settings, trusted_proxy_hops=1)
+    # The proxy appends the real client (here 203.0.113.7); the left part is client-written and faked.
+    for i in range(5):
+        assert _fail_login(client, {"X-Forwarded-For": f"1.2.3.{i}, 203.0.113.7"}).status_code == 401
+    assert _fail_login(client, {"X-Forwarded-For": "9.9.9.9, 203.0.113.7"}).status_code == 429
+    # A different real client still gets in line.
+    assert _fail_login(client, {"X-Forwarded-For": "203.0.113.8"}).status_code == 401
+
+
+@pytest.mark.parametrize("field", ["student_id", "name"])
+def test_lookup_rejects_null_character(loaded, field):
+    body = {"student_id": "S00001", "name": "Student 00001"}
+    body[field] = body[field][:3] + "\x00" + body[field][3:]
+    assert loaded.post("/api/lookup", json=body).status_code == 422
+
+
+@pytest.mark.parametrize("capacity", ["3000000000", "9" * 5000])
+def test_upload_huge_capacity_is_a_row_error(client, auth, capacity):
+    data = f"center_code,name,city,address,capacity,lat,lng\nC1,One,Delhi,A,{capacity},28.6,77.2\n"
+    r = upload(client, auth, "centers", data)
+    assert r.status_code == 400 and r.json()["errors"][0]["column"] == "capacity"
+
+
+def test_upload_null_character_is_a_row_error(client, auth):
+    r = upload(client, auth, "students", "student_id,name,city,address,lat,lng\nS1,Stu\x00,Delhi,A,28.6,77.2\n")
+    assert r.status_code == 400 and r.json()["errors"][0]["row"] == 2
+
+
+def test_upload_oversized_cell_is_a_file_error(client, auth):
+    r = upload(client, auth, "students", "student_id,name,city,address,lat,lng\nS1,a,Delhi," + "x" * 200_000 + ",28.6,77.2\n")
+    assert r.status_code == 400 and "could not be read" in r.json()["errors"][0]["message"]
+
+
+def test_lookup_name_with_inner_tab_still_matches(loaded, auth):
+    run = run_all(loaded, auth)["greedy"]
+    loaded.post(f"/api/runs/{run['id']}/publish", headers=auth)
+    assert loaded.post("/api/lookup", json={"student_id": "S00001", "name": "Student\t00001"}).status_code == 200

@@ -357,3 +357,31 @@ def test_duplicate_id_skips_lookup(session, engine):
     report = import_students(session, data, geo)
     assert calls == ["1 Janpath, Delhi, India"]  # only the first row was looked up
     assert [(e.row, e.column, e.message) for e in report.errors] == [(3, "student_id", "duplicate of row 2")]
+
+
+# --- hostile or broken files: a clear error, never a crash ----------------------
+
+@pytest.mark.parametrize("capacity", ["100001", "3000000000", "9" * 5000])
+def test_capacity_too_large(capacity):
+    rows, errors, _ = validate_centers_csv(centers_csv(center_row(capacity=capacity)))
+    assert rows == [] and errors_at(errors, 2, "capacity")
+    assert len(errors[0].message) < 100  # the huge value isn't echoed back
+
+
+def test_capacity_at_limit_and_leading_zeros_accepted():
+    rows, errors, _ = validate_centers_csv(centers_csv(center_row(capacity="100000"),
+                                                        center_row(code="DEL-C02", capacity="0007")))
+    assert errors == [] and [r["capacity"] for r in rows] == [100000, 7]
+
+
+def test_oversized_cell_reported_not_crashing():
+    data = centers_csv(center_row(), center_row(code="DEL-C02", address="x" * 200_000))
+    rows, errors, _ = validate_centers_csv(data)
+    assert rows == [] and errors[0].row == 3 and "could not be read" in errors[0].message
+
+
+def test_null_character_rejected():
+    rows, errors, _ = validate_students_csv(students_csv(student_row(name="Stu\x00dent")))
+    assert rows == [] and errors_at(errors, 2, None)
+    rows, errors, _ = validate_students_csv(b"student_id\x00,name,city,address,lat,lng\nS1,a,b,c,28.6,77.2\n")
+    assert rows == [] and errors[0].row is None

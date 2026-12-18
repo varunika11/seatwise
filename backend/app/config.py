@@ -29,6 +29,7 @@ class Settings:
     jwt_expire_hours: int = 8
     max_upload_bytes: int = 2_000_000  # far above any demo file
     static_dir: str | None = None  # built frontend; None -> <repo>/frontend/dist
+    trusted_proxy_hops: int = 0  # proxies in front of the app that append to X-Forwarded-For
 
 
 def _positive_int(name, default):
@@ -42,6 +43,15 @@ def _positive_int(name, default):
     if value <= 0:
         raise ConfigError(f"{name} must be above 0, got {value}")
     return value
+
+
+def _non_negative_int(name, default):
+    raw = os.getenv(name)
+    if raw is None or raw == "":
+        return default
+    if not (raw.isascii() and raw.isdigit()) or int(raw) > 10:
+        raise ConfigError(f"{name} must be a whole number from 0 to 10, got {raw!r}")
+    return int(raw)
 
 
 def get_settings(env_file=None):
@@ -66,4 +76,5 @@ def get_settings(env_file=None):
         jwt_expire_hours=_positive_int("JWT_EXPIRE_HOURS", 8),
         max_upload_bytes=_positive_int("MAX_UPLOAD_BYTES", 2_000_000),
         static_dir=os.getenv("STATIC_DIR") or None,
+        trusted_proxy_hops=_non_negative_int("TRUSTED_PROXY_HOPS", 0),
     )

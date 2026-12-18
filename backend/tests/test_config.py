@@ -7,7 +7,7 @@ from app.auth import normalize_name
 from app.config import ConfigError, get_settings
 
 KEYS = ["ADMIN_USERNAME", "ADMIN_PASSWORD", "JWT_SECRET", "DATABASE_URL", "JWT_EXPIRE_HOURS",
-        "MAX_UPLOAD_BYTES", "STATIC_DIR"]
+        "MAX_UPLOAD_BYTES", "STATIC_DIR", "TRUSTED_PROXY_HOPS"]
 GOOD = {"ADMIN_USERNAME": "admin", "ADMIN_PASSWORD": "a-real-password", "JWT_SECRET": "k" * 40}
 
 
@@ -58,3 +58,14 @@ def test_normalize_name():
     nfd = unicodedata.normalize("NFD", "René")
     assert nfd != "René" and normalize_name(nfd) == normalize_name("René")
     assert normalize_name("  Asha   RAO ") == normalize_name("asha rao") == "asha rao"
+
+
+def test_trusted_proxy_hops(env):
+    assert settings_with(env, **GOOD).trusted_proxy_hops == 0
+    assert settings_with(env, **GOOD, TRUSTED_PROXY_HOPS="1").trusted_proxy_hops == 1
+
+
+@pytest.mark.parametrize("value", ["-1", "one", "11"])
+def test_trusted_proxy_hops_invalid(env, value):
+    with pytest.raises(ConfigError, match="TRUSTED_PROXY_HOPS"):
+        settings_with(env, **GOOD, TRUSTED_PROXY_HOPS=value)

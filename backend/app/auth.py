@@ -101,9 +101,21 @@ class RateLimiter:
 
 
 def client_key(request):
-    # On Render this is only the real client IP when uvicorn runs with
-    # --proxy-headers --forwarded-allow-ips='*' (see the Dockerfile).
-    return request.client.host if request.client else "unknown"
+    """The client IP used for rate limiting.
+
+    Behind N trusted proxies, each one appends the address it saw to X-Forwarded-For,
+    so the real client is the Nth entry from the right. Entries further left were
+    written by the client and can be faked, so they are never used. (Don't rely on
+    uvicorn's --forwarded-allow-ips='*': it takes the leftmost, client-controlled entry.)
+    """
+    peer = request.client.host if request.client else "unknown"
+    hops = request.app.state.settings.trusted_proxy_hops
+    if hops <= 0:
+        return peer
+    entries = [e.strip() for e in request.headers.get("x-forwarded-for", "").split(",") if e.strip()]
+    if len(entries) < hops:
+        return peer  # didn't come through all the proxies
+    return entries[-hops]
 
 
 def normalize_name(name):

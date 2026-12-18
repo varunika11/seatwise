@@ -27,6 +27,7 @@ from app.services import geocoding
 
 CENTER_COLUMNS = ["center_code", "name", "city", "address", "capacity", "lat", "lng"]
 STUDENT_COLUMNS = ["student_id", "name", "city", "address", "lat", "lng"]
+MAX_CAPACITY = 100_000  # far above any real exam center; keeps values inside a database integer
 
 def _lookup_message(status, geocoder):
     """Row error text for a geocoding result that didn't give usable coordinates."""
@@ -78,6 +79,8 @@ def _read_records(data, columns):
     if header is None or not any(h.strip() for h in header):
         return [], [RowError(None, None, "file is empty (no header row)")], 0
 
+    if any("\x00" in h for h in header):
+        return [], [RowError(None, None, "header contains a null character")], 0
     header = [h.strip().lower() for h in header]
     duplicates = sorted({h for h in header if header.count(h) > 1})
     if duplicates:
@@ -88,7 +91,14 @@ def _read_records(data, columns):
 
     records, errors = [], []
     row_number = 1  # counts CSV records, not file lines (a quoted cell may contain line breaks)
-    for cells in reader:
+    while True:
+        try:
+            cells = next(reader)
+        except StopIteration:
+            break
+        except csv.Error:
+            # e.g. a cell over the csv module's size limit: the rest of the file can't be read reliably
+            return [], [RowError(row_number + 1, None, "row could not be read (a cell is far too long or badly quoted)")], 0
         row_number += 1
         if not any(c.strip() for c in cells):
             continue  # blank row: skipped, but still counted so later row numbers stay right
@@ -96,6 +106,9 @@ def _read_records(data, columns):
             errors.append(RowError(row_number, None,
                                    f"row {row_number} has the wrong number of columns "
                                    f"(expected {len(header)}, got {len(cells)})"))
+            continue
+        if any("\x00" in c for c in cells):
+            errors.append(RowError(row_number, None, "row contains a null character"))
             continue
         records.append((row_number, {h: c.strip() for h, c in zip(header, cells)}))
 
@@ -122,10 +135,10 @@ def _coordinate(value, column, valid_range, row, errors):
     try:
         number = float(value)
     except ValueError:
-        errors.append(RowError(row, column, f"not a number: {value!r}"))
+        errors.append(RowError(row, column, f"not a number: {value[:20]!r}"))
         return None
     if not math.isfinite(number):  # float() accepts "nan" and "inf"
-        errors.append(RowError(row, column, f"not a number: {value!r}"))
+        errors.append(RowError(row, column, f"not a number: {value[:20]!r}"))
         return None
     if not valid_range[0] <= number <= valid_range[1]:
         errors.append(RowError(row, column,
@@ -192,8 +205,12 @@ def validate_centers_csv(data, geocoder=None):
         cap_text = rec["capacity"]
         if not cap_text:
             errors.append(RowError(row, "capacity", "required"))
-        elif not (cap_text.isascii() and cap_text.isdigit()) or int(cap_text) <= 0:
-            errors.append(RowError(row, "capacity", f"must be a whole number above 0, got {cap_text!r}"))
+        elif not (cap_text.isascii() and cap_text.isdigit()):
+            errors.append(RowError(row, "capacity", f"must be a whole number above 0, got {cap_text[:20]!r}"))
+        elif len(cap_text.lstrip("0")) > 6 or int(cap_text) > MAX_CAPACITY:  # length first: int() refuses huge digit strings
+            errors.append(RowError(row, "capacity", f"must be at most {MAX_CAPACITY:,}"))
+        elif int(cap_text) <= 0:
+            errors.append(RowError(row, "capacity", f"must be a whole number above 0, got {cap_text[:20]!r}"))
         else:
             capacity = int(cap_text)
 
