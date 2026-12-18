@@ -60,7 +60,7 @@ The allocation code in [`backend/app/allocation`](backend/app/allocation) uses n
 
 ## Run it locally
 
-You need Python 3.14, Node.js 24 and Docker.
+You need Python 3.14, Node.js 26 and Docker.
 
 **1. Get the code and create a virtual environment**
 
@@ -173,7 +173,8 @@ The lookup page shows a hint with a demo student. For real student data, set `DE
 - **Min-total lowers the total, not each trip.** One student may still travel far.
 - **Large cities are limited.** Min-total refuses a city needing more than 4 million student-seat combinations, or about 2,000 students with 2,000 seats.
 - **Address lookup can be imprecise** and sends addresses to OpenStreetMap's public Nominatim service. For real student data, supply coordinates.
-- **Security is basic.** There is one admin account, the login token is kept in browser `localStorage`, and rate limits reset when the app restarts.
+- **The address lookup pace is per upload.** Each upload waits one second between Nominatim requests, but two uploads running at the same time each keep their own pace, so together they can go faster. That's acceptable with a single admin.
+- **Security is basic.** There is one admin account, and rate limits reset when the app restarts. The login token is kept in browser `localStorage`, where any script running on the page could read it, so a cross-site scripting (XSS) bug would expose it. The frontend never inserts raw HTML, which keeps that risk low but doesn't remove it.
 - **Replacing data clears results.** Each upload replaces that table and deletes earlier runs.
 - **The live demo sleeps when idle.** Render's free plan stops the service after a period without visits, so the next visit waits while it starts again.
 - **Rate limits on Render are best-effort.** The app finds each client's IP from the `X-Forwarded-For` header, and how Render's proxies fill that header isn't confirmed yet. Until it is, the login and lookup limits there can be worked around.
@@ -182,4 +183,4 @@ All names and addresses in `sample_data` are synthetic.
 
 ## License
 
-[MIT](LICENSE). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+[MIT](LICENSE). Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Address lookup uses [Nominatim](https://nominatim.org), with data © OpenStreetMap contributors.
