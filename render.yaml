@@ -5,7 +5,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    branch: deploy-setup
+    branch: main
     healthCheckPath: /api/health  # doesn't touch the database, so Neon can sleep
     envVars:
       - key: DATABASE_URL  # Neon connection string
@@ -20,5 +20,7 @@ services:
         value: "20"
       - key: GEOCODER_USER_AGENT
         value: seatwise/0.1
-      - key: TRUSTED_PROXY_HOPS  # proxies in front of the app that append to X-Forwarded-For
+      # Proxies in front of the app that append to X-Forwarded-For. Not yet confirmed for
+      # Render's proxies, so the login and lookup rate limits are best-effort there.
+      - key: TRUSTED_PROXY_HOPS
         value: "1"
