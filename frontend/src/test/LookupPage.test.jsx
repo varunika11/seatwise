@@ -7,10 +7,13 @@ import LookupPage from "../pages/LookupPage.jsx";
 const lookup = vi.fn();
 vi.mock("../api.js", async (original) => ({ ...(await original()), api: { lookup: (...a) => lookup(...a) } }));
 vi.mock("../components/CenterMap.jsx", () => ({ default: () => null })); // no map in jsdom
+const demo = vi.hoisted(() => ({ hint: "Demo with synthetic data. Try ID S00001, name Student 00001." }));
+vi.mock("../demo.js", () => ({ get DEMO_HINT() { return demo.hint; } }));
 
 afterEach(() => {
   cleanup();
   lookup.mockReset();
+  demo.hint = "Demo with synthetic data. Try ID S00001, name Student 00001.";
 });
 
 function search(id = "S00001", name = "Student 00001") {
@@ -59,5 +62,16 @@ describe("LookupPage", () => {
     expect(await screen.findByText("Enter your student ID")).toBeTruthy();
     expect(screen.getByText("Enter your full name")).toBeTruthy();
     expect(lookup).not.toHaveBeenCalled();
+  });
+
+  it("shows the demo hint", () => {
+    render(<MemoryRouter><LookupPage /></MemoryRouter>);
+    expect(screen.getByText("Demo with synthetic data. Try ID S00001, name Student 00001.")).toBeTruthy();
+  });
+
+  it("shows no demo hint when it is turned off", () => {
+    demo.hint = null;
+    render(<MemoryRouter><LookupPage /></MemoryRouter>);
+    expect(screen.queryByText(/Demo with synthetic data/)).toBeNull();
   });
 });

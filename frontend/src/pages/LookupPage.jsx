@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import ErrorNotice from "../components/ErrorNotice.jsx";
 import ExamCenterCard from "../components/ExamCenterCard.jsx";
 import Header from "../components/Header.jsx";
+import { DEMO_HINT } from "../demo.js";
 
 function lookupMessage(error) {
   if (error.kind === "not_found" && /not published/i.test(error.message)) {
@@ -49,6 +50,7 @@ export default function LookupPage() {
       <Header />
       <h1>Find your exam center</h1>
       <p className="muted">Enter your student ID and your name exactly as registered.</p>
+      {DEMO_HINT && <p className="muted">{DEMO_HINT}</p>}
 
       <form onSubmit={submit} noValidate>
         <div className="field">

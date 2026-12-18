@@ -1,4 +1,5 @@
-# Local development database. Credentials are for local use only.
+# Local development. Credentials are for local use only.
+# `docker compose up -d --wait db` starts only the database; `docker compose up -d --wait` runs the full app.
 services:
   db:
     image: postgres:17-alpine
@@ -15,6 +16,18 @@ services:
       test: ["CMD-SHELL", "pg_isready -U seatwise"]
       interval: 5s
       retries: 10
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env  # ADMIN_PASSWORD, JWT_SECRET, ...
+    environment:
+      # Inside the container 127.0.0.1 is the container itself; reach the db service by name.
+      DATABASE_URL: postgresql+psycopg://seatwise:seatwise@db:5432/seatwise
+    ports:
+      - "127.0.0.1:8000:8000"
 
 volumes:
   pgdata: {}

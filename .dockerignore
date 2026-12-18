@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Git and local-only docs
+.git
+PLAN.md
+PROJECT_BRIEF.md
+DECISIONS.md
+
+# Build output and caches
+.venv
+**/node_modules
+frontend/dist
+**/__pycache__
+**/.pytest_cache

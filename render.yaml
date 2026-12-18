@@ -1,0 +1,24 @@
+# Render Blueprint. Secrets are marked sync: false and entered in the Render dashboard, never here.
+services:
+  - type: web
+    name: seatwise
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: deploy-setup
+    healthCheckPath: /api/health  # doesn't touch the database, so Neon can sleep
+    envVars:
+      - key: DATABASE_URL  # Neon connection string
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: GEOCODE_MAX_PER_UPLOAD
+        value: "20"
+      - key: GEOCODER_USER_AGENT
+        value: seatwise/0.1
+      - key: TRUSTED_PROXY_HOPS  # proxies in front of the app that append to X-Forwarded-For
+        value: "1"
